@@ -102,6 +102,12 @@ except Exception:  # pragma: no cover - Windows/slim images without tzdata
     _EASTERN = None
 
 
+def _started(game: dict, now: datetime) -> bool:
+    """Has this game kicked off? Unknown kickoff counts as not started."""
+    moment = _parse_kickoff(game.get("startDate"))
+    return moment is not None and moment <= now
+
+
 def _parse_kickoff(raw: str | None) -> datetime | None:
     """CFBD `startDate` -> aware UTC datetime, or None when absent/unparseable."""
     if not raw:
@@ -1097,8 +1103,16 @@ def build(*, season: int, week: int, out: Path) -> Path:
     slate = [g for g in season_games if g.get("week") == week
              and g.get("homeClassification") == "fbs"
              and g.get("awayClassification") == "fbs"]
+    # ESPN drops a game's odds block the moment it kicks off, and free-first
+    # only skips the paid call when every needed game has a complete ESPN
+    # quote. Counting a game that has already started makes that test
+    # unsatisfiable for the rest of the slate, forces an Odds API request the
+    # spent allowance cannot serve, and froze the public board on 2026-11-25
+    # and 2026-11-27. A started game is not one this board prices.
+    now_utc = datetime.now(timezone.utc)
     open_games = {(g.get("homeTeam"), g.get("awayTeam")) for g in slate
-                  if not g.get("completed") and g.get("homeTeam") and g.get("awayTeam")}
+                  if not g.get("completed") and g.get("homeTeam") and g.get("awayTeam")
+                  and not _started(g, now_utc)}
     try:
         book_lines = oddsapi.fetch_lines(teams.load(season), needed=open_games)
     except Exception as exc:

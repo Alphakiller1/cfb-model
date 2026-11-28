@@ -63,3 +63,37 @@ def test_complete_free_lines_skip_the_paid_request(monkeypatch):
     monkeypatch.setattr(espn_odds, "lines", lambda requested="draftkings": ([QUOTE], "t"))
     lines = oddsapi.fetch_lines(_meta(), needed={("Alabama", "Auburn")})
     assert lines[("Alabama", "Auburn")].total == 51.5
+
+
+def test_free_first_skips_the_paid_call_when_only_started_games_lack_quotes(monkeypatch):
+    """ESPN drops a game's odds block at kickoff. A started game must not be
+    counted as needed, or free-first can never skip the paid call once a slate
+    is under way (the public board froze on 2026-11-25 and 2026-11-27)."""
+    monkeypatch.delenv("CFB_REUSE_ODDS_CACHE", raising=False)
+    monkeypatch.setattr(oddsapi, "remaining", lambda: 0)
+
+    def paid(*args, **kwargs):
+        raise AssertionError("paid call made although ESPN covered every unplayed game")
+
+    monkeypatch.setattr(oddsapi, "_get", paid)
+    monkeypatch.setattr(espn_odds, "lines", lambda requested="draftkings": ([QUOTE], "t"))
+    lines = oddsapi.fetch_lines(_meta(), needed={("Alabama", "Auburn")})
+    assert lines[("Alabama", "Auburn")].home_spread == -10.5
+
+
+def test_started_games_are_not_required_to_carry_a_line():
+    from datetime import datetime, timezone
+
+    from cfbmodel import site
+
+    now = datetime(2026, 11, 27, 22, 40, tzinfo=timezone.utc)
+    kicked_off = {"homeTeam": "Wisconsin", "awayTeam": "Minnesota",
+                  "startDate": "2026-11-27T21:00:00.000Z", "completed": False}
+    upcoming = {"homeTeam": "Alabama", "awayTeam": "Auburn",
+                "startDate": "2026-11-28T17:00:00.000Z", "completed": False}
+    unknown = {"homeTeam": "Miami", "awayTeam": "Miami (OH)", "completed": False}
+    assert site._started(kicked_off, now) is True
+    assert site._started(upcoming, now) is False
+    # An absent or unparseable kickoff still expects a line, as before.
+    assert site._started(unknown, now) is False
+    assert site._started({"startDate": "not a date"}, now) is False
