@@ -6,6 +6,7 @@ import pytest
 from scripts import build_current
 from cfbmodel import authority, export, forecast, site
 from cfbmodel.sources import cfbd, espn_box, espn_schedule, espn_odds
+from cfbmodel.sources.espn_odds import lines as espn_lines
 
 
 @pytest.mark.parametrize("now", [datetime(2026, 12, 15, tzinfo=timezone.utc),
@@ -95,6 +96,6 @@ def test_postseason_odds_target_the_same_season_and_slate(monkeypatch):
         urls.append(url)
         return {"season": {"year": 2026, "type": 3}, "week": {"number": 1}, "events": [event]}
     monkeypatch.setattr(espn_odds, "_get", get)
-    quotes, _ = espn_odds.lines(season=2026, week=17)
+    quotes, _ = espn_lines(season=2026, week=17)
     assert len(urls) == 1 and "dates=2026&seasontype=3&week=1" in urls[0]
     assert quotes[0]["home_spread"] == -3.5 and quotes[0]["total"] == 50
