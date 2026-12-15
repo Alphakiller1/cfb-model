@@ -1129,7 +1129,7 @@ def build(*, season: int, week: int, out: Path) -> Path:
                   if not g.get("completed") and g.get("homeTeam") and g.get("awayTeam")
                   and not _started(g, now_utc)}
     try:
-        book_lines = oddsapi.fetch_lines(teams.load(season), needed=open_games)
+        book_lines = oddsapi.fetch_lines(teams.load(season), needed=open_games, season=season, week=week)
     except Exception as exc:
         book_lines = {}
         odds_error = f"{type(exc).__name__}: {exc}"
@@ -1368,7 +1368,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
 
     if os.getenv("CFB_REQUIRE_LIVE_ODDS", "").lower() in {"1", "true", "yes"}:
         if odds_error or (rows and matched_on_slate == 0):
-            raise RuntimeError("production build requires at least one verified live book line")
+            raise RuntimeError("production build requires at least one verified live book line; "
+                               f"source={odds_status.get('state')}; error={odds_error}")
 
     html_text = render(season=season, week=week, rows=future_rows,
                        rating_table=rating_table, authority=authority, comps=comps,
