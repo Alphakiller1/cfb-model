@@ -120,6 +120,8 @@ def payload(
     player_projections: tuple[list[dict], dict] | None = None,
     best_bets: list[dict] | None = None,
     sharp_spots: list[dict] | None = None,
+    fixtures: list[dict] | None = None,
+    pending_games: list[dict] | None = None,
 ) -> dict[str, Any]:
     """Build the export payload. `rows` is (forecast, kickoff) in any order.
 
@@ -137,6 +139,16 @@ def payload(
             pair[0].home,
         ),
     )
+    games = [_game(season, forecast, kickoff,
+                   (player_projections or ([], {}))[1].get("teams"))
+             for forecast, kickoff in ordered]
+    events = {(g.get("awayTeam"), g.get("homeTeam")): g for g in fixtures or []}
+    for game, (forecast, _) in zip(games, ordered):
+        raw = events.get((forecast.away, forecast.home), {})
+        if raw.get("notes"):
+            game["event_name"] = raw["notes"]
+        if raw.get("id"):
+            game["event_id"] = str(raw["id"])
     return {
         "schema_version": SCHEMA_VERSION,
         "sport": "cfb",
@@ -160,9 +172,8 @@ def payload(
             "by_week": fc.TOTAL_MODEL_WEIGHT_BY_WEEK,
             "mature": fc.MATURE_TOTAL_MODEL_WEIGHT,
         },
-        "games": [_game(season, forecast, kickoff,
-                        (player_projections or ([], {}))[1].get("teams"))
-                  for forecast, kickoff in ordered],
+        "games": games,
+        "pending_games": pending_games or [],
         "best_bets": best_bets or [],
         "sharp_spots": sharp_spots or [],
         "player_projections": (player_projections or ([], {}))[0],

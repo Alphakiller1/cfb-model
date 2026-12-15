@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
+    # Bowl and playoff games span weekdays and continue into January.
+    - cron: "27 */2 * 12,1 *"
     # In-week paid DraftKings refresh (existing). One request carries spreads
     # and totals; the free /sports preflight protects the quota floor.
     - cron: "10 14,21 * * 2-6"

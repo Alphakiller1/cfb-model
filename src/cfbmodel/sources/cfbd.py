@@ -30,6 +30,7 @@ import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from cfbmodel.season import POSTSEASON_WEEK, source_week
 
 BASE = "https://api.collegefootballdata.com"
 CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "cache"
@@ -426,6 +427,9 @@ def games(season: int, *, season_type: str = "regular", week: int | None = None,
     provider timeouts and prevents lower-division-only games from entering the
     shared FCS rating node.
     """
+    model_week = week
+    if week is not None and week >= POSTSEASON_WEEK:
+        season_type, week = source_week(week)
     path = f"/games?year={season}&seasonType={season_type}"
     if classification:
         path += f"&classification={urllib.parse.quote(classification)}"
@@ -436,7 +440,7 @@ def games(season: int, *, season_type: str = "regular", week: int | None = None,
     # stats. Re-fetching weeks 1..N-1 on every build was four calls a build by
     # week 5 and growing by one a week.
     cacheable = _season_is_closed(season) or (
-        week is not None and _week_is_settled(season, week))
+        model_week is not None and _week_is_settled(season, model_week))
     try:
         raw = get(path, cacheable=cacheable)
     except CFBDError:
@@ -455,6 +459,8 @@ def games(season: int, *, season_type: str = "regular", week: int | None = None,
                if g.get("week") == week]
         print(f"  week {week} schedule taken from the season snapshot ({len(raw)} games)")
     rows = [_normalise_game(g) for g in raw]
+    if model_week is not None and model_week >= POSTSEASON_WEEK:
+        rows = [{**g, "week": model_week, "seasonType": "postseason"} for g in rows]
     if classification == "fbs":
         rows = [g for g in rows if "fbs" in {
             g.get("homeClassification"), g.get("awayClassification")
@@ -495,12 +501,13 @@ def _week_is_settled(season: int, week: int) -> bool:
     """
     if _season_is_closed(season):
         return True
-    path = f"/games?year={season}&seasonType=regular&classification=fbs"
+    season_type, provider_week = source_week(week)
+    path = f"/games?year={season}&seasonType={season_type}&classification=fbs"
     try:
         rows = get(path, cacheable=False)
     except CFBDError:
         return False
-    week_rows = [g for g in rows if g.get("week") == week]
+    week_rows = [g for g in rows if g.get("week") == provider_week]
     if not week_rows or not all(g.get("completed") for g in week_rows):
         return False
     starts = [_parse_stamp(str(g.get("startDate") or g.get("start_date") or "")) for g in week_rows]
@@ -544,7 +551,10 @@ def game_advanced_stats(season: int, *, week: int, exclude_garbage_time: bool = 
     Note this endpoint exposes a *different* stat set from the season one:
     `pointsPerOpportunity` and `havoc` are season-only and absent here.
     """
-    path = f"/stats/game/advanced?year={season}&week={week}"
+    season_type, provider_week = source_week(week)
+    path = f"/stats/game/advanced?year={season}&week={provider_week}"
+    if season_type == "postseason":
+        path += "&seasonType=postseason"
     if exclude_garbage_time:
         path += "&excludeGarbageTime=true"
     # A completed week in the CURRENT season is not immediately immutable.
@@ -646,6 +656,8 @@ def venues() -> list[dict]:
 
 # ── Market ───────────────────────────────────────────────────────────────────
 def lines(season: int, *, week: int | None = None, season_type: str = "regular") -> list[dict]:
+    if week is not None and week >= POSTSEASON_WEEK:
+        season_type, week = source_week(week)
     path = f"/lines?year={season}&seasonType={season_type}"
     if week is not None:
         path += f"&week={week}"

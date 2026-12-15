@@ -28,6 +28,7 @@ from pathlib import Path
 from cfbmodel import authority as auth_mod
 from cfbmodel import forecast as fc
 from cfbmodel import best_bets, export, ledger, matrix, ratings, sharp, teams, tiers, totals
+from cfbmodel.season import POSTSEASON_WEEK, label as week_label
 
 _STATIC = Path(__file__).resolve().parent / "static"
 
@@ -153,6 +154,7 @@ class Row:
     # Per side ("home"/"away"): the conference availability report summary that
     # `player_props.build_slate` publishes. None = no report filed.
     availability: dict | None = None
+    event_name: str | None = None
 
     @property
     def sort_key(self) -> tuple[int, float]:
@@ -177,7 +179,7 @@ def _nav(season: int, week: int) -> str:
 <a class="nav-link" href="#method">Methodology</a>
 </div>
 <div class="chase-status"><span class="product-tag">CFB MODEL</span>
-<span class="pill">{esc(season)} · WK {esc(week)}</span></div>
+<span class="pill">{esc(season)} · {esc(week_label(week))}</span></div>
 </nav></div></header>"""
 
 
@@ -260,7 +262,7 @@ def _health_block(health: dict | None, record: dict | None) -> str:
 <span>verified {esc(health.get('generated_at', ''))}</span></div>
 <div class="ops-grid">
 <div><span class="ops-k">CFBD inputs</span><strong>{esc(health.get('cfbd_state', 'unknown'))}</strong>
-<small>{esc(health.get('cfbd_endpoint_count', 0))} endpoints · features before week {esc(health.get('week', '—'))}</small></div>
+<small>{esc(health.get('cfbd_endpoint_count', 0))} endpoints · {('completed games before build time' if health.get('feature_cutoff', {}).get('before_utc') else 'features before week ' + esc(health.get('week', '—')))}</small></div>
 <div><span class="ops-k">{esc(book)} lines</span><strong>{matched}/{slate} matched</strong>
 <small>{esc(odds.get('state', 'not run'))} · {esc(remaining_label)} credits remain</small></div>
 <div><span class="ops-k">Model lineage</span><strong>{esc(matrix.LINEAGE_VERSION)}</strong>
@@ -578,7 +580,7 @@ def _best_bets_section(picks: list, record: dict, week: int) -> str:
         'are posted yet for the priced games (props are pulled about a day before kickoff).</p>')
     return f"""<section id="best-bets">
 <div class="sec-eyebrow">00 · Picks</div>
-<h2 class="sec-title">Week {esc(week)} Best Bets</h2>
+<h2 class="sec-title">{esc(week_label(week))} Best Bets</h2>
 <p class="sec-blurb">The board&rsquo;s strongest disagreements with DraftKings, each with the
 angle behind it. Each pick is graded at the line it was first published at.
 Hit estimates give the model only the weight it earned against
@@ -621,7 +623,7 @@ def _sharp_section(spots: list, record: dict, week: int) -> str:
                              'its ticket share yet.</p>')
     return f"""<section id="sharp">
 <div class="sec-eyebrow">00b · Market</div>
-<h2 class="sec-title">Week {esc(week)} Sharp Money &amp; Line Moves</h2>
+<h2 class="sec-title">{esc(week_label(week))} Sharp Money &amp; Line Moves</h2>
 <p class="sec-blurb">DraftKings&rsquo; public splits: where the share of money runs well ahead
 of the share of bets (fewer, larger wagers), ranked with how far the line has moved toward
 that side since it was first logged. <b>Season record of these spots:</b> {esc(line)}.
@@ -715,6 +717,8 @@ def _game_card(row: Row, season: int, rating_table: dict[str, float],
     if f.model_margin is None:
         note = "no FBS rating yet — first season at this level"
     when = f'<div class="game-when">{esc(row.kickoff)}</div>' if row.kickoff else ""
+    if row.event_name:
+        when = f'<div class="game-when">{esc(row.event_name)}</div>' + when
     # On a neutral field neither team is hosting, so the card must not say "AT".
     # CFBD still designates a nominal home side (it is what the market quotes
     # against), and the board keeps that side on the right for consistency --
@@ -978,6 +982,13 @@ def render(*, season: int, week: int, rows: list[Row], rating_table: dict[str, f
 
     cards = "".join(_game_card(r, season, rating_table, comps) for r in rows) or (
         '<p class="dim">No FBS-vs-FBS games found for this week.</p>')
+    pending = (health or {}).get("schedule_verification", {}).get("pending_games", [])
+    pending_cards = "".join(
+        '<article class="game"><div class="game-when">' + esc(g["event_name"]) +
+        ' · ' + esc(_kickoff_label(_parse_kickoff(g.get("kickoff")))) +
+        '</div><p>' + esc(g["away"]) + ' vs ' + esc(g["home"]) +
+        '</p><p class="dim">Prediction pending — both playoff teams must be assigned.</p></article>'
+        for g in pending)
 
     return f"""<!doctype html>
 <html lang="en">
@@ -1015,13 +1026,14 @@ strength, early-season reliability weighting, and a timestamped shadow record.</
 
 <section id="board">
 <div class="sec-eyebrow">01 · Slate</div>
-<h2 class="sec-title">Week {esc(week)} Board</h2>
+<h2 class="sec-title">{esc(week_label(week))} Board</h2>
 <p class="sec-blurb">Forecast margin is the home side and comes from the independent
 model. DraftKings is the live benchmark it is trying to beat, not the published
 number. Expand any game for the full breakdown. Authority remains RESEARCH_ONLY:
 historical ATS on disagreements has not cleared 52.38% breakeven.</p>
 {early_notice}
 <div class="games">{cards}</div>
+<div class="games">{pending_cards}</div>
 </section>
 
 <section id="ratings">
@@ -1072,15 +1084,16 @@ def build(*, season: int, week: int, out: Path) -> Path:
     cfbd.clear_run_state()
     teams.load.cache_clear()
     authority = auth_mod.current()
+    postseason = week >= POSTSEASON_WEEK
     rating_bundle = cli.build_rating_bundle(
-        season, week, include_scored_this_week=False,
+        season, week, include_scored_this_week=postseason,
     )
     rating_table = rating_bundle.table
     comps = rating_bundle.components
-    forms = cli._forms(season, week, include_scored_this_week=False)
+    forms = cli._forms(season, week, include_scored_this_week=postseason)
     preseason_totals = cli._preseason_totals(season)
     current_games = cli._current_season_games(
-        season, week, include_scored_this_week=False,
+        season, week, include_scored_this_week=postseason,
     )
     market_rows = cli.consensus_lines(season, week)
     market, market_total = cli._markets(market_rows)
@@ -1095,6 +1108,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
         season_games, schedule_receipt = espn_schedule.refresh(season_games, season, week)
     except Exception as exc:
         schedule_receipt = {"source": "ESPN", "complete": False, "error": type(exc).__name__}
+    if postseason and not schedule_receipt.get("complete"):
+        raise RuntimeError(f"Postseason schedule verification failed: {schedule_receipt}")
     venues = cli._venue_context(season, season_games)
 
     # A missing quote is an explicit source state, not an empty dictionary that
@@ -1142,7 +1157,7 @@ def build(*, season: int, week: int, out: Path) -> Path:
         )
         moment = _parse_kickoff(g.get("startDate"))
         rows.append(Row(forecast, _kickoff_label(moment), forms.get(home),
-                        forms.get(away), kickoff_utc=moment))
+                        forms.get(away), kickoff_utc=moment, event_name=g.get("notes")))
 
     # Chronological. Sorting by |edge| ranked the board by the size of the
     # model's disagreement with the price. Kickoff order is what a slate
@@ -1319,7 +1334,9 @@ def build(*, season: int, week: int, out: Path) -> Path:
 
     health = {
         "schedule_verification": schedule_receipt,
-        "feature_cutoff": {"season": season, "before_week": week},
+        "feature_cutoff": ({"season": season, "before_utc": generated_at.isoformat(),
+                            "completed_postseason_games": True} if postseason else
+                           {"season": season, "before_week": week}),
         "state": "fresh" if not issues else "degraded",
         "generated_at": generated_at.strftime("%Y-%m-%d %H:%M UTC"),
         "season": season,
@@ -1367,6 +1384,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
         export.payload(season=season, week=week, rows=board_rows,
                        authority=authority, generated_at=generated_at,
                        player_projections=player_payload,
+                       fixtures=slate,
+                       pending_games=schedule_receipt.get("pending_games", []),
                        best_bets=[pick.to_json() for pick in picks],
                        sharp_spots=[spot.to_json() for spot in spots]),
         out.parent / "board.json",
