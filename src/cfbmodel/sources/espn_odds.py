@@ -52,24 +52,30 @@ def _close(block: dict | None, side: str, key: str):
             if side_block.get("close") else (side_block.get("open") or {}).get(key))
 
 
-def lines(requested: str = "draftkings") -> tuple[list[dict], str]:
+def lines(requested: str = "draftkings", *, season: int | None = None,
+          week: int | None = None) -> tuple[list[dict], str]:
     """Return raw per-event quotes for the current week and the fetch time.
 
     Each item: home/away display names, commence time, home spread, total,
     both moneylines, and ESPN's event id.
     """
     # FBS only (group 80); without it the scoreboard pages to a subset.
-    data = _get(f"{SCOREBOARD}?groups=80&limit=400")
+    base = f"{SCOREBOARD}?groups=80&limit=400"
+    if season is not None and week is not None:
+        from cfbmodel.season import source_week
+        period, provider_week = source_week(week)
+        base += f"&dates={season}&seasontype={3 if period == 'postseason' else 2}&week={provider_week}"
+    data = _get(base)
     fetched = datetime.now(timezone.utc).isoformat(timespec="seconds")
     events = list(data.get("events") or [])
     # The scoreboard sits on the current week until it is over; the next
     # week's lines are already posted, so read both.
-    week = (data.get("week") or {}).get("number")
+    source_period = (data.get("week") or {}).get("number")
     season_type = (data.get("season") or {}).get("type") or 2
-    if week:
+    if source_period and season_type != 3:
         try:
-            nxt = _get(f"{SCOREBOARD}?groups=80&limit=400&week={int(week) + 1}"
-                       f"&seasontype={season_type}")
+            nxt = _get(f"{SCOREBOARD}?groups=80&limit=400&week={int(source_period) + 1}"
+                       f"&seasontype={season_type}" + (f"&dates={season}" if season else ""))
             seen = {e.get("id") for e in events}
             events += [e for e in nxt.get("events") or [] if e.get("id") not in seen]
         except Exception:
