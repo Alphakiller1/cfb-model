@@ -261,7 +261,8 @@ def _espn_fallback(
     try:
         context = {"season": season, "week": week} if season is not None and week is not None else {}
         quotes, fetched = espn_odds.lines(requested, **context)
-    except Exception:
+    except Exception as exc:
+        print(f"ESPN {requested} quote lookup failed: {type(exc).__name__}: {exc}")
         return {}
     index = build_index(team_meta)
     out: dict[tuple[str, str], BookLine] = {}
