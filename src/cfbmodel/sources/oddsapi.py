@@ -279,6 +279,7 @@ def _espn_fallback(
             commence_time=q["commence_time"],
         )
     if not out:
+        print(f"ESPN {requested} quotes: {len(quotes)} returned, {len(team_meta)} team identities, {unmatched} unmatched")
         return {}
     _LAST_STATUS = OddsStatus(
         "fresh", requested, fetched, left, len(quotes), len(out), unmatched, stale=False,
