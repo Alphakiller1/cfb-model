@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import urllib.request
 from datetime import datetime, timezone
+from cfbmodel.season import POSTSEASON_WEEK, source_week
 
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard"
 TIMEOUT = 30
@@ -53,7 +54,7 @@ def _close(block: dict | None, side: str, key: str):
 
 
 def lines(requested: str = "draftkings", *, season: int | None = None,
-          week: int | None = None) -> tuple[list[dict], str]:
+          week: int | None = None, events: list[dict] | None = None) -> tuple[list[dict], str]:
     """Return raw per-event quotes for the current week and the fetch time.
 
     Each item: home/away display names, commence time, home spread, total,
@@ -62,16 +63,16 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
     # FBS only (group 80); without it the scoreboard pages to a subset.
     base = f"{SCOREBOARD}?groups=80&limit=400"
     if season is not None and week is not None:
-        from cfbmodel.season import source_week
         period, provider_week = source_week(week)
         base += f"&dates={season}&seasontype={3 if period == 'postseason' else 2}&week={provider_week}"
-    data = _get(base)
+    data = _get(base) if events is None else {"events": events}
     fetched = datetime.now(timezone.utc).isoformat(timespec="seconds")
     events = list(data.get("events") or [])
     # The scoreboard sits on the current week until it is over; the next
     # week's lines are already posted, so read both.
     source_period = (data.get("week") or {}).get("number")
-    season_type = (data.get("season") or {}).get("type") or 2
+    season_type = (3 if week is not None and week >= POSTSEASON_WEEK else
+                   (data.get("season") or {}).get("type") or 2)
     if source_period and season_type != 3:
         try:
             nxt = _get(f"{SCOREBOARD}?groups=80&limit=400&week={int(source_period) + 1}"

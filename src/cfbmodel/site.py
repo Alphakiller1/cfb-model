@@ -1104,8 +1104,10 @@ def build(*, season: int, week: int, out: Path) -> Path:
     for game_week in range(1, week + 1):
         season_games.extend(cli.cfbd.games(season, week=game_week))
     from .sources import espn_schedule
+    scoreboard_events = None
     try:
-        season_games, schedule_receipt = espn_schedule.refresh(season_games, season, week)
+        scoreboard_events = espn_box.week_events(season, week)
+        season_games, schedule_receipt = espn_schedule.refresh(season_games, season, week, events=scoreboard_events)
     except Exception as exc:
         schedule_receipt = {"source": "ESPN", "complete": False, "error": type(exc).__name__}
     if postseason and not schedule_receipt.get("complete"):
@@ -1129,7 +1131,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
                   if not g.get("completed") and g.get("homeTeam") and g.get("awayTeam")
                   and not _started(g, now_utc)}
     try:
-        book_lines = oddsapi.fetch_lines(teams.load(season), needed=open_games, season=season, week=week)
+        book_lines = oddsapi.fetch_lines(teams.load(season), needed=open_games, season=season, week=week,
+                                        events=scoreboard_events)
     except Exception as exc:
         book_lines = {}
         odds_error = f"{type(exc).__name__}: {exc}"

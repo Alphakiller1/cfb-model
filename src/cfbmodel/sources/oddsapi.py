@@ -248,7 +248,7 @@ def _number(value, *, low: float, high: float) -> float | None:
 
 def _espn_fallback(
     team_meta: dict, requested: str, left: int | None, reason: str,
-    *, season: int | None = None, week: int | None = None,
+    *, season: int | None = None, week: int | None = None, events: list[dict] | None = None,
 ) -> dict[tuple[str, str], BookLine]:
     """The same book's lines from ESPN's scoreboard when the Odds API cannot serve.
 
@@ -260,6 +260,8 @@ def _espn_fallback(
 
     try:
         context = {"season": season, "week": week} if season is not None and week is not None else {}
+        if events is not None:
+            context["events"] = events
         quotes, fetched = espn_odds.lines(requested, **context)
     except Exception as exc:
         print(f"ESPN {requested} quote lookup failed: {type(exc).__name__}: {exc}")
@@ -291,6 +293,7 @@ def _espn_fallback(
 def fetch_lines(team_meta: dict, *, books: tuple[str, ...] | None = None,
                 min_remaining: int = 20,
                 season: int | None = None, week: int | None = None,
+                events: list[dict] | None = None,
                 needed: set[tuple[str, str]] | None = None) -> dict[tuple[str, str], BookLine]:
     """(home_school, away_school) -> the best available book line.
 
@@ -314,7 +317,7 @@ def fetch_lines(team_meta: dict, *, books: tuple[str, ...] | None = None,
     requested_book = requested[0]
     free_first = os.getenv("CFB_GAME_LINES_FREE_FIRST", "1").lower() not in {"0", "false", "no"}
     if needed and free_first:
-        espn = _espn_fallback(team_meta, requested_book, None, "free first", season=season, week=week)
+        espn = _espn_fallback(team_meta, requested_book, None, "free first", season=season, week=week, events=events)
         complete = {k for k, line in espn.items()
                     if line.home_spread is not None and line.total is not None}
         if set(needed) <= complete:
@@ -326,7 +329,7 @@ def fetch_lines(team_meta: dict, *, books: tuple[str, ...] | None = None,
             "quota_floor", requested_book, None, left, 0, 0, 0,
             error=f"only {left} credits left (floor {min_remaining})",
         )
-        fallback = _espn_fallback(team_meta, requested_book, left, f"Odds API at {left} credits", season=season, week=week)
+        fallback = _espn_fallback(team_meta, requested_book, left, f"Odds API at {left} credits", season=season, week=week, events=events)
         if fallback:
             return fallback
         raise QuotaExhausted(f"only {left} Odds API credits left (floor {min_remaining})")
@@ -345,7 +348,7 @@ def fetch_lines(team_meta: dict, *, books: tuple[str, ...] | None = None,
             error=f"{type(exc).__name__}: {exc}",
         )
         fallback = _espn_fallback(team_meta, requested_book, left,
-                                  f"Odds API {type(exc).__name__}", season=season, week=week)
+                                  f"Odds API {type(exc).__name__}", season=season, week=week, events=events)
         if fallback:
             return fallback
         raise
@@ -392,7 +395,7 @@ def fetch_lines(team_meta: dict, *, books: tuple[str, ...] | None = None,
     )
     # Games the provider (or a reused cache from another week) did not cover,
     # or covered without both numbers, take the same book's quote from ESPN.
-    espn = _espn_fallback(team_meta, requested_book, status.remaining, "gap fill", season=season, week=week)
+    espn = _espn_fallback(team_meta, requested_book, status.remaining, "gap fill", season=season, week=week, events=events)
     filled = 0
     for key, line in espn.items():
         have = out.get(key)

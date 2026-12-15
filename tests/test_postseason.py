@@ -5,7 +5,7 @@ import pytest
 
 from scripts import build_current
 from cfbmodel import authority, export, forecast, site
-from cfbmodel.sources import cfbd, espn_box, espn_schedule, espn_odds
+from cfbmodel.sources import cfbd, espn_box, espn_schedule, espn_odds, oddsapi
 from cfbmodel.sources.espn_odds import lines as espn_lines
 
 
@@ -122,3 +122,18 @@ def test_empty_aggregate_odds_recover_from_eastern_dated_scoreboards(monkeypatch
     quotes, _ = espn_lines(season=2026, week=17)
     assert len(calls) == 2 and "dates=20270114" in calls[-1]
     assert len(quotes) == 1 and quotes[0]["total"] == 50
+
+
+def test_build_prices_the_exact_scoreboard_it_verified_without_a_second_aggregate(monkeypatch):
+    event = _event("1", "10", "20", "Bowl")
+    event["competitions"][0]["odds"] = [{"provider": {"name": "DraftKings"}, "overUnder": 50,
+        "pointSpread": {"home": {"close": {"line": "-3.5"}}}}]
+    def unwanted(*a, **kw):
+        raise AssertionError("a second aggregate or paid request must not replace verified quotes")
+    monkeypatch.setattr(espn_odds, "lines", espn_lines)
+    monkeypatch.setattr(espn_odds, "_get", unwanted)
+    monkeypatch.setattr(oddsapi, "remaining", unwanted)
+    prices = oddsapi.fetch_lines({"Home": None, "Away": None}, needed={("Home", "Away")},
+                                season=2026, week=17, events=[event])
+    assert prices[("Home", "Away")].home_spread == -3.5
+    assert prices[("Home", "Away")].total == 50
