@@ -7,12 +7,12 @@ from . import espn_box, oddsapi
 from cfbmodel.season import POSTSEASON_WEEK
 
 
-def refresh(games: list[dict], season: int, week: int) -> tuple[list[dict], dict]:
+def refresh(games: list[dict], season: int, week: int, *, events: list[dict] | None = None) -> tuple[list[dict], dict]:
     current = [g for g in games if g.get("week") == week]
     index = oddsapi.build_index({n: None for g in games for n in (g.get("homeTeam"), g.get("awayTeam")) if n})
     by_id, by_name = {}, {}
     pending, assigned = [], set()
-    for event in espn_box.week_events(season, week):
+    for event in events if events is not None else espn_box.week_events(season, week):
         sides = {c.get("homeAway"): c for c in (event.get("competitions") or [{}])[0].get("competitors", [])}
         home, away = sides.get("home"), sides.get("away")
         if not home or not away:
