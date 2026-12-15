@@ -108,6 +108,10 @@ def _store(name: str, payload: dict) -> None:
 
 def week_events(season: int, week: int, *, season_type: int = 2) -> list[dict]:
     """Raw ESPN events for one FBS week."""
+    from cfbmodel.season import POSTSEASON_WEEK, source_week
+    if week >= POSTSEASON_WEEK:
+        _, week = source_week(week)
+        season_type = 3
     name = f"scoreboard_{season}_{season_type}_{week}.json"
     cached = _cached(name)
     if cached is not None:

@@ -1,0 +1,11 @@
+# Bowl and playoff forecasts
+
+The automatic builder selects the postseason starting one day before the first bowl. January retains the season's starting year. Model week 17 maps to CFBD and ESPN postseason week 1; the provider queries and ESPN cache keys keep it separate from September week 1.
+
+Every assigned FBS matchup must match the fresh ESPN postseason scoreboard before publication. Bowl names and neutral-site status are retained. All remaining bracket fixtures travel in `board.json.pending_games` with unique event IDs and `forecast_state: awaiting_matchup`; no score, probability, or market is invented for TBD teams. They render as pending on the producer page and the Chase Analytics Model Center.
+
+Live postseason rebuilds include completed earlier bowl/playoff games in power, efficiency, and player box-score inputs. Unplayed games supply no observed results. The feature receipt records the build-time cutoff; walk-forward defaults remain strictly before the forecast week. Ledger snapshots still require recording before kickoff.
+
+December and January refresh every two hours, alongside the existing schedule. Live lines remain single-book DraftKings, preferring ESPN's named DraftKings quotes; missing markets and unavailable reports retain their existing source states. Existing smoke, freshness, and sportsbook coverage gates remain required.
+
+Validation: `python -m pytest -q`, token/core checks, a fresh `scripts/build_current.py` run, `scripts/smoke_site.py`, and `scripts/verify_build.py`.

@@ -650,7 +650,11 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
     except Exception as exc:
         status["issues"].append(f"ESPN scoreboard unavailable: {exc}")
         return [], status
-    boxes = espn_box.season_boxes(season - 1) + espn_box.season_boxes(season, through_week=week - 1)
+    from .season import POSTSEASON_WEEK
+    # All bowls share one source week. Completed earlier rounds must inform
+    # the next playoff game; season_boxes returns only final, parsed boxes.
+    feature_week = week + 1 if week >= POSTSEASON_WEEK else week
+    boxes = espn_box.season_boxes(season - 1) + espn_box.season_boxes(season, through_week=feature_week - 1)
     hist = History(boxes)
     by_pair = {}
     for event in events:
@@ -675,7 +679,7 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
                 (forecast.away, forecast.home, ids[1], ids[0], False)):
             kickoff_date = kickoff.isoformat()[:10] if kickoff else None
             report = availability.report_for(reports or {}, school, kickoff_date)
-            usual = usual_starter(hist, team_id, season, week)
+            usual = usual_starter(hist, team_id, season, feature_week)
             qb_status = report.status_of(usual[1]) if (report and usual) else None
             status["teams"][school] = {
                 "starting_qb": usual[1] if usual else None,
@@ -687,7 +691,7 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
                 continue
             positions = {aid: PUBLISHED_POSITIONS.get(pos, pos)
                          for aid, pos in espn_box.roster_positions(team_id).items()}
-            for proj in project_team(hist, team_id, opp_id, season, week, env, positions,
+            for proj in project_team(hist, team_id, opp_id, season, feature_week, env, positions,
                                      report=report):
                 out.append({
                     "game_key": f"{forecast.away} @ {forecast.home}",

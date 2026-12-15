@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from cfbmodel import site  # noqa: E402
 from cfbmodel.sources import cfbd  # noqa: E402
+from cfbmodel.season import POSTSEASON_WEEK  # noqa: E402
 
 # Week 1 moves with the calendar. Anchor the fallback to Labor Day rather than
 # a fixed August date. Weeks are capped at 15 so a postseason run does not ask
@@ -105,6 +106,16 @@ def official_week(now: dt.datetime, season: int) -> int:
     then the clock. The calendar alone will name a completed week during its
     grace day; the schedule will not.
     """
+    # CFBD numbers the entire bowl/CFP slate as postseason week 1. Keep a
+    # monotonic model week so it cannot collide with the September board.
+    if now.month in (12, 1, 2):
+        try:
+            starts = [moment for game in cfbd.games(season, season_type="postseason")
+                      if (moment := _kickoff(game)) is not None]
+            if starts and now >= min(starts) - dt.timedelta(days=1):
+                return POSTSEASON_WEEK
+        except cfbd.CFBDError as exc:
+            raise RuntimeError("Cannot verify the postseason schedule") from exc
     unfinished = first_unfinished_week(season)
     if unfinished is not None:
         return unfinished
