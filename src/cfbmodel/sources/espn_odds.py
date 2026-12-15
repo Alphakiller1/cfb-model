@@ -80,6 +80,38 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
             events += [e for e in nxt.get("events") or [] if e.get("id") not in seen]
         except Exception:
             pass
+    out = _quotes(events, requested)
+    if not out and season_type == 3:
+        # ESPN's aggregate postseason response can omit odds while individual
+        # dated scoreboards still carry the same named book. Retry by fixture
+        # date, retaining provider identity and never substituting another book.
+        from concurrent.futures import ThreadPoolExecutor
+        from zoneinfo import ZoneInfo
+        days = set()
+        for event in events:
+            comp = (event.get("competitions") or [{}])[0]
+            if any(str(c.get("team", {}).get("id", "")).startswith("-")
+                   for c in comp.get("competitors", [])):
+                continue
+            try:
+                moment = datetime.fromisoformat(event["date"].replace("Z", "+00:00"))
+                if moment > datetime.now(timezone.utc):
+                    days.add(moment.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d"))
+            except (KeyError, ValueError):
+                continue
+        def dated(day):
+            try:
+                return _get(f"{SCOREBOARD}?groups=80&limit=400&dates={day}").get("events") or []
+            except Exception:
+                return []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            batches = list(pool.map(dated, sorted(days)))
+        unique = {str(event["id"]): event for batch in batches for event in batch if event.get("id")}
+        out = _quotes(list(unique.values()), requested)
+    return out, fetched
+
+
+def _quotes(events: list[dict], requested: str) -> list[dict]:
     out = []
     for event in events:
         comp = (event.get("competitions") or [{}])[0]
@@ -106,4 +138,4 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
             "away_moneyline": _num(_close(quote.get("moneyline"), "away", "odds"),
                                    low=-100000.0, high=100000.0),
         })
-    return out, fetched
+    return out

@@ -99,3 +99,26 @@ def test_postseason_odds_target_the_same_season_and_slate(monkeypatch):
     quotes, _ = espn_lines(season=2026, week=17)
     assert len(urls) == 1 and "dates=2026&seasontype=3&week=1" in urls[0]
     assert quotes[0]["home_spread"] == -3.5 and quotes[0]["total"] == 50
+
+
+def test_empty_aggregate_odds_recover_from_eastern_dated_scoreboards(monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 15, tzinfo=timezone.utc)
+    monkeypatch.setattr(espn_odds, "datetime", Clock)
+    event = _event("1", "10", "20", "Playoff semifinal")
+    pending = _event("2", "-1", "-2", "Unassigned final")
+    calls = []
+    def get(url):
+        calls.append(url)
+        if "dates=20270114" in url:
+            quoted = {**event, "competitions": [{**event["competitions"][0], "odds": [
+                {"provider": {"name": "DraftKings"}, "overUnder": 50},
+                {"provider": {"name": "OtherBook"}, "overUnder": 99}]}]}
+            return {"events": [quoted]}
+        return {"season": {"type": 3}, "week": {"number": 1}, "events": [event, pending]}
+    monkeypatch.setattr(espn_odds, "_get", get)
+    quotes, _ = espn_lines(season=2026, week=17)
+    assert len(calls) == 2 and "dates=20270114" in calls[-1]
+    assert len(quotes) == 1 and quotes[0]["total"] == 50

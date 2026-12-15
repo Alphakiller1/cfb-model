@@ -8,4 +8,6 @@ Live postseason rebuilds include completed earlier bowl/playoff games in power, 
 
 December and January refresh every two hours, alongside the existing schedule. Live lines remain single-book DraftKings, preferring ESPN's named DraftKings quotes; missing markets and unavailable reports retain their existing source states. Existing smoke, freshness, and sportsbook coverage gates remain required.
 
+Quotes explicitly target the same season and postseason week as the schedule. When ESPN's aggregate postseason response omits odds, the client retries its assigned upcoming fixtures on their Eastern calendar dates, using bounded parallel requests and the same named book. It does not query or price unassigned teams.
+
 Validation: `python -m pytest -q`, token/core checks, a fresh `scripts/build_current.py` run, `scripts/smoke_site.py`, and `scripts/verify_build.py`.
