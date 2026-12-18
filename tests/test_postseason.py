@@ -126,7 +126,7 @@ def test_empty_aggregate_odds_recover_from_eastern_dated_scoreboards(monkeypatch
 
 def test_build_prices_the_exact_scoreboard_it_verified_without_a_second_aggregate(monkeypatch):
     event = _event("1", "10", "20", "Bowl")
-    event["competitions"][0]["odds"] = [{"provider": {"name": "DraftKings"}, "overUnder": 50,
+    event["competitions"][0]["odds"] = [{"provider": {"name": "Draft Kings"}, "overUnder": 50,
         "pointSpread": {"home": {"close": {"line": "-3.5"}}}}]
     def unwanted(*a, **kw):
         raise AssertionError("a second aggregate or paid request must not replace verified quotes")
@@ -137,3 +137,15 @@ def test_build_prices_the_exact_scoreboard_it_verified_without_a_second_aggregat
                                 season=2026, week=17, events=[event])
     assert prices[("Home", "Away")].home_spread == -3.5
     assert prices[("Home", "Away")].total == 50
+
+
+@pytest.mark.parametrize('provider', ['DraftKings', 'Draft Kings', ' DRAFT\tKINGS '])
+def test_same_book_label_variants_keep_other_books_excluded(provider):
+    event = _event('1', '10', '20', 'Bowl')
+    event['competitions'][0]['odds'] = [
+        {'provider': {'name': 'OtherBook'}, 'overUnder': 99},
+        {'provider': {'name': provider}, 'overUnder': 50}]
+    quotes = espn_odds._quotes([event], 'draftkings')
+    assert len(quotes) == 1 and quotes[0]['total'] == 50
+    event['competitions'][0]['odds'] = [{'provider': {'name': 'Not DraftKings'}, 'overUnder': 99}]
+    assert espn_odds._quotes([event], 'draftkings') == []

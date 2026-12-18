@@ -18,6 +18,16 @@ def _forecast(away="Away U", home="Home U"):
     return SimpleNamespace(home=home, away=away, neutral=False)
 
 
+def test_completed_bowl_keeps_actual_date_and_score_without_a_new_forecast():
+    payload = export.public_slate(season=2026, week=17, forms={}, forecasts=[], slate_games=[{
+        "awayTeam": "Away U", "homeTeam": "Home U", "startDate": "2026-12-15T22:30:00Z",
+        "completed": True, "awayPoints": 17, "homePoints": 24, "neutralSite": True,
+    }])
+    game = payload["games"][0]
+    assert game["kickoff_utc"] == "2026-12-15T22:30:00Z"
+    assert game["game_state"] == "final" and game["away_score"] == 17 and game["home_score"] == 24
+
+
 def test_public_slate_ranks_form_and_drops_prices():
     forms = {"Home U": _form(0.3, 0.1), "Away U": _form(0.1, 0.3)}
     kickoff = datetime(2026, 9, 19, 19, 0, tzinfo=timezone.utc)

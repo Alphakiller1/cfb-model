@@ -83,6 +83,9 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
             pass
     out = _quotes(events, requested)
     if not out and season_type == 3:
+        providers = sorted({str(o.get("provider", {}).get("name", ""))
+                            for e in events for c in e.get("competitions", []) for o in c.get("odds", [])})
+        print(f"ESPN postseason market diagnostics: {len(events)} events; providers={providers}")
         # ESPN's aggregate postseason response can omit odds while individual
         # dated scoreboards still carry the same named book. Retry by fixture
         # date, retaining provider identity and never substituting another book.
@@ -109,7 +112,16 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
             batches = list(pool.map(dated, sorted(days)))
         unique = {str(event["id"]): event for batch in batches for event in batch if event.get("id")}
         out = _quotes(list(unique.values()), requested)
+        if not out:
+            providers = sorted({str(o.get("provider", {}).get("name", ""))
+                                for e in unique.values() for c in e.get("competitions", []) for o in c.get("odds", [])})
+            print(f"ESPN dated market diagnostics: {len(days)} dates; {len(unique)} events; providers={providers}")
     return out, fetched
+
+
+def _book_key(value) -> str:
+    """ESPN labels the same provider both DraftKings and Draft Kings."""
+    return "".join(str(value or "").casefold().split())
 
 
 def _quotes(events: list[dict], requested: str) -> list[dict]:
@@ -117,7 +129,7 @@ def _quotes(events: list[dict], requested: str) -> list[dict]:
     for event in events:
         comp = (event.get("competitions") or [{}])[0]
         odds = [o for o in (comp.get("odds") or [])
-                if str(((o.get("provider") or {}).get("name") or "")).strip().lower() == requested]
+                if _book_key((o.get("provider") or {}).get("name")) == _book_key(requested)]
         if not odds:
             continue
         quote = odds[0]

@@ -382,6 +382,8 @@ def public_slate(
             continue
         pair = by_matchup.get((away, home))
         kickoff = pair[1] if pair else None
+        if kickoff is None and raw.get("startDate"):
+            kickoff = datetime.fromisoformat(raw["startDate"].replace("Z", "+00:00"))
         forecast = pair[0] if pair else None
         away_meta = teams.get(season, away)
         home_meta = teams.get(season, home)
