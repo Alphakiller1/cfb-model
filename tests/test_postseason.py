@@ -137,3 +137,25 @@ def test_build_prices_the_exact_scoreboard_it_verified_without_a_second_aggregat
                                 season=2026, week=17, events=[event])
     assert prices[("Home", "Away")].home_spread == -3.5
     assert prices[("Home", "Away")].total == 50
+
+
+def test_independent_proxy_requires_current_same_book_and_matching_fixture(monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 18, tzinfo=timezone.utc)
+    monkeypatch.setattr(espn_odds, 'datetime', Clock)
+    events = [{"id": str(i), "date": "2026-12-19T20:00Z"} for i in range(1, 6)]
+    events[-1]['date'] = '2026-12-17T20:00Z'
+    base = {"id": "1", "kickoff_utc": "2026-12-19T20:00Z", "home": {"name": "Home"},
+            "away": {"name": "Away"}, "lines": {"provider": "DraftKings", "home_current": -3, "total_current": 50}}
+    rows = [base, {**base, "id": "2", "lines": {**base['lines'], "provider": "OtherBook"}},
+            {**base, "id": "3", "kickoff_utc": "2026-12-20T20:00Z"},
+            {**base, "id": "4", "home": {}},
+            {**base, "id": "5", "kickoff_utc": "2026-12-17T20:00Z"}, {**base, "id": "999"}]
+    calls = []
+    monkeypatch.setattr(espn_odds, '_get', lambda url: calls.append(url) or {"games": rows})
+    out = espn_odds._proxy_quotes([f'202612{day}' for day in range(18, 28)], events, 'draftkings')
+    assert len(calls) == 2 and all(len(u.split('dates=')[1].split(',')) <= 8 for u in calls)
+    assert len(out) == 1 and out[0]['event_id'] == '1' and out[0]['home_spread'] == -3
+    assert out[0]['source'] == 'ESPN scoreboard via Chase Analytics'

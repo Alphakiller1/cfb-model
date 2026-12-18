@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from cfbmodel.season import POSTSEASON_WEEK, source_week
 
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard"
+MARKET_PROXY = "https://chase-analytics.com/api/market-lines?sport=cfb&dates="
 TIMEOUT = 30
 
 
@@ -116,7 +117,41 @@ def lines(requested: str = "draftkings", *, season: int | None = None,
             providers = sorted({str(o.get("provider", {}).get("name", ""))
                                 for e in unique.values() for c in e.get("competitions", []) for o in c.get("odds", [])})
             print(f"ESPN dated market diagnostics: {len(days)} dates; {len(unique)} events; providers={providers}")
+            out = _proxy_quotes(sorted(days), events, requested)
     return out, fetched
+
+
+def _proxy_quotes(days: list[str], events: list[dict], requested: str) -> list[dict]:
+    """The site's independent ESPN proxy caches at most 60 seconds; never a model board."""
+    expected = {str(e["id"]): e.get("date") for e in events if e.get("id")}
+    out = {}
+    for start in range(0, len(days), 8):
+        try:
+            rows = _get(MARKET_PROXY + ",".join(days[start:start + 8])).get("games") or []
+        except Exception:
+            continue
+        for row in rows:
+            ident = str(row.get("id", ""))
+            line = row.get("lines") or {}
+            if ident not in expected or str(line.get("provider", "")).strip().lower() != requested:
+                continue
+            try:
+                kickoff = datetime.fromisoformat(row["kickoff_utc"].replace("Z", "+00:00"))
+                scheduled = datetime.fromisoformat(expected[ident].replace("Z", "+00:00"))
+                if kickoff != scheduled or kickoff <= datetime.now(timezone.utc):
+                    continue
+            except (KeyError, TypeError, ValueError):
+                continue
+            spread = _num(line.get("home_current"), low=-80, high=80)
+            total = _num(line.get("total_current"), low=10, high=120)
+            home, away = row.get("home") or {}, row.get("away") or {}
+            if (spread is None and total is None) or not home.get("name") or not away.get("name"):
+                continue
+            out[ident] = {"event_id": ident, "home_name": home["name"], "away_name": away["name"],
+                          "commence_time": row["kickoff_utc"], "home_spread": spread, "total": total,
+                          "home_moneyline": None, "away_moneyline": None,
+                          "source": "ESPN scoreboard via Chase Analytics"}
+    return list(out.values())
 
 
 def _quotes(events: list[dict], requested: str) -> list[dict]:

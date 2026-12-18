@@ -1139,6 +1139,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
 
     rows: list[Row] = []
     for g in slate:
+        if postseason and _started(g, generated_at):
+            continue  # Results grade frozen ledger snapshots; never reforecast them with their own scores.
         home, away = g["homeTeam"], g["awayTeam"]
         forecast = fc.game(
             home=home, away=away, team_ratings=rating_table,
