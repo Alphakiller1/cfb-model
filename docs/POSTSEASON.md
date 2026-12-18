@@ -12,6 +12,6 @@ December and January refresh every two hours, alongside the existing schedule. L
 
 Quotes explicitly target the same season and postseason week as the schedule. When ESPN's aggregate postseason response omits odds, the client retries its assigned upcoming fixtures on their Eastern calendar dates, using bounded parallel requests and the same named book. It does not query or price unassigned teams.
 
-If the runner's direct ESPN responses still omit all quotes, the final fallback reads the site's independent ESPN market-line proxy (maximum 60-second cache), in groups of at most eight dates. It accepts only the requested book and exact verified event ID/kickoff, labels that source in the build receipt, and never reads prices from a prior model board.
+ESPN provider labels are compared without whitespace and case differences: `Draft Kings` and `DraftKings` identify the same book. Other book names remain rejected.
 
 Validation: `python -m pytest -q`, token/core checks, a fresh `scripts/build_current.py` run, `scripts/smoke_site.py`, and `scripts/verify_build.py`.

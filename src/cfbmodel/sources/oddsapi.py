@@ -285,8 +285,7 @@ def _espn_fallback(
         return {}
     _LAST_STATUS = OddsStatus(
         "fresh", requested, fetched, left, len(quotes), len(out), unmatched, stale=False,
-        error=f"{reason}; {requested} lines read from " +
-              ("ESPN scoreboard via Chase Analytics" if any(q.get("source") for q in quotes) else "ESPN's scoreboard"),
+        error=f"{reason}; {requested} lines read from ESPN's scoreboard",
     )
     return out
 
