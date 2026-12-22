@@ -681,10 +681,22 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
             report = availability.report_for(reports or {}, school, kickoff_date)
             usual = usual_starter(hist, team_id, season, feature_week)
             qb_status = report.status_of(usual[1]) if (report and usual) else None
+            left = portal.before(departures.get(school), kickoff)
+            # A departure is only read onto the quarterback when the report
+            # says nothing: a conference that filed one is the better source.
+            qb_gone = (portal.gone(left, usual[1] if usual else None, kickoff)
+                       if not qb_status else None)
             status["teams"][school] = {
                 "starting_qb": usual[1] if usual else None,
-                "starting_qb_status": qb_status,
+                "starting_qb_status": "transfer_portal" if qb_gone else qb_status,
+                "starting_qb_portal_date": qb_gone.entered if qb_gone else None,
                 "report": report.to_json() if report else None,
+                # Published whether or not a report exists, so a game without
+                # one does not read as a healthy roster.
+                "portal_departures": [
+                    {"player": d.player, "position": d.position, "entered": d.entered}
+                    for d in left
+                ],
             }
             env, env_source = _environment_for(forecast, home)
             if env is None:

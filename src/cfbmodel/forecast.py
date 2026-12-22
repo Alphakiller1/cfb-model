@@ -372,7 +372,11 @@ def game(
 # Designations that take a starting quarterback off the field for the model's
 # purposes. Questionable stays in: it is close to a coin flip in college and the
 # price already carries it.
-QB_UNAVAILABLE = frozenset({"out", "doubtful", "out_first_half"})
+#
+# transfer_portal is not a designation any conference files - it is a departure
+# from the program, and it is the only one of these that reaches a bowl, where
+# no availability report exists at all (sources/portal.py).
+QB_UNAVAILABLE = frozenset({"out", "doubtful", "out_first_half", "transfer_portal"})
 
 
 def withhold_for_availability(forecast: Forecast, team_status: dict) -> Forecast:
@@ -388,7 +392,13 @@ def withhold_for_availability(forecast: Forecast, team_status: dict) -> Forecast
     for side, school in (("home", forecast.home), ("away", forecast.away)):
         info = (team_status or {}).get(school) or {}
         status = info.get("starting_qb_status")
-        if status in QB_UNAVAILABLE:
+        if status not in QB_UNAVAILABLE:
+            continue
+        if status == "transfer_portal":
+            entered = info.get("starting_qb_portal_date")
+            reasons.append(f"{school} starting QB {info.get('starting_qb')} entered the "
+                           f"transfer portal{' on ' + entered[:10] if entered else ''}")
+        else:
             reasons.append(f"{school} starting QB {info.get('starting_qb')} listed "
                            f"{status.replace('_', ' ')} on the availability report")
     if not reasons or forecast.edge_points is None:
