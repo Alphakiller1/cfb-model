@@ -638,6 +638,7 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
     from .sources.oddsapi import normalise
 
     from .sources import availability
+    from .sources import portal
 
     status = {"model_version": MODEL_VERSION, "authority": "RESEARCH_ONLY",
               "source": "ESPN box scores", "games": 0, "players": 0, "issues": [],
@@ -656,6 +657,13 @@ def build_slate(season: int, week: int, forecasts: list[tuple],
     feature_week = week + 1 if week >= POSTSEASON_WEEK else week
     boxes = espn_box.season_boxes(season - 1) + espn_box.season_boxes(season, through_week=feature_week - 1)
     hist = History(boxes)
+    # No conference files an availability report for a bowl, so the portal is
+    # the one absence published as structured data. Read once per board, not
+    # once per team: CFBD's monthly allowance does not survive 60 calls.
+    # `portal.departures` swallows its own failures and returns {}, so a spent
+    # allowance costs the departures, not the projections.
+    departures = portal.departures(season)
+    status["portal_departures_schools"] = len(departures)
     by_pair = {}
     for event in events:
         comp = (event.get("competitions") or [{}])[0]
