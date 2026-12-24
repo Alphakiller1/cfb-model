@@ -99,3 +99,43 @@ def test_no_rushing_market_for_a_passer_who_nets_negative_yards():
     qb = next(p for p in pp.project_team(pp.History(boxes), "1", "2", 2026, 5, ENV)
               if p.athlete_id == "qb")
     assert "rush_yds" not in qb.metrics and "pass_yds" in qb.metrics
+
+
+def test_build_slate_runs_end_to_end_and_reports_no_issue(monkeypatch):
+    """The fail-soft wrapper turns a crash in here into one status line and
+    still publishes the board, so nothing shouts when this layer dies. PR #39
+    used `portal` and `departures` without binding either, and the live board
+    carried `player projections failed: NameError: name 'portal' is not
+    defined` with 0 games and 0 players for two days. Every other test in this
+    file calls project_team directly and would have passed. This one walks the
+    real function with stubbed feeds, so an unbound name fails the suite."""
+    from datetime import datetime, timedelta, timezone
+
+    from cfbmodel.sources import availability, espn_box, portal
+
+    kickoff = datetime.now(timezone.utc) + timedelta(days=2)
+    event = {"id": "e9", "competitions": [{"competitors": [
+        {"homeAway": "home", "team": {"id": "1", "location": "Home U"}},
+        {"homeAway": "away", "team": {"id": "2", "location": "Away St"}}]}]}
+    boxes = [_box(f"e{w}", w, [("qb", QB), ("rb", RB), ("wr", WR)], OPP) for w in (1, 2, 3, 4)]
+
+    monkeypatch.setattr(espn_box, "week_events", lambda season, week: [event])
+    monkeypatch.setattr(espn_box, "season_boxes",
+                        lambda season, through_week=None: boxes if season == 2026 else [])
+    monkeypatch.setattr(espn_box, "roster_positions",
+                        lambda team_id: {"qb": "QB", "rb": "RB", "wr": "WR"})
+    monkeypatch.setattr(availability, "report_for", lambda *a, **k: None)
+    monkeypatch.setattr(portal, "departures", lambda season: {
+        "Home U": (portal.Departure(player="Gone Guy", position="WR",
+                                    entered="2026-12-01T00:00:00.000Z", destination=None),)})
+
+    forecast = SimpleNamespace(home="Home U", away="Away St", book_margin=-6.5,
+                               book_total=52.5, margin=-6.0, model_margin=-5.0,
+                               projected_total=52.0, market_total=52.0)
+    rows, status = pp.build_slate(2026, 17, [(forecast, kickoff)])
+
+    assert status["issues"] == [], status["issues"]
+    assert status["games"] == 1 and rows
+    # The portal read reaches the published status, not just the log.
+    assert [d["player"] for d in status["teams"]["Home U"]["portal_departures"]] == ["Gone Guy"]
+    assert status["teams"]["Away St"]["portal_departures"] == []
