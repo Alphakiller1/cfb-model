@@ -13,7 +13,8 @@
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Opt-Out (NFL Draft)"
     },
     {
       "school": "Clemson",
@@ -24,7 +25,8 @@
       "reason": "Knee surgery, out for the season",
       "sources": [
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/"
-      ]
+      ],
+      "label": "Knee"
     },
     {
       "school": "East Carolina",
@@ -37,7 +39,8 @@
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Left Team"
     },
     {
       "school": "Houston",
@@ -49,7 +52,8 @@
       "sources": [
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Shoulder"
     },
     {
       "school": "Oregon",
@@ -62,7 +66,8 @@
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Concussion"
     },
     {
       "school": "Louisville",
@@ -75,7 +80,8 @@
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Lower Leg"
     },
     {
       "school": "UCLA",
@@ -86,7 +92,8 @@
       "reason": "Season-ending injury in week 6",
       "sources": [
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Season-Ending Injury"
     },
     {
       "school": "Missouri",
@@ -98,7 +105,8 @@
       "sources": [
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
-      ]
+      ],
+      "label": "Opt-Out (NFL Draft)"
     },
     {
       "school": "Baylor",
@@ -110,6 +118,19 @@
       "sources": [
         "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
         "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ],
+      "label": "Transfer Portal"
+    },
+    {
+      "school": "Memphis",
+      "date": "2027-01-02",
+      "player": "Marcus Stokes",
+      "position": "QB",
+      "status": "out",
+      "label": "Transfer Portal",
+      "reason": "Entering the portal; Memphis confirmed 2026-12-28 that Air Noland starts",
+      "sources": [
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/"
       ]
     }
   ]

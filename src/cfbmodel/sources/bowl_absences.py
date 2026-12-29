@@ -140,7 +140,8 @@ def reports(games: list[tuple[str, datetime]], schools, *,
             seen.setdefault(name_key(row["player"]), Designation(
                 conference=SOURCE, team=row["school"], player=row["player"],
                 position=row["position"], jersey="", status=row["status"],
-                report=STAGE, published="", game_date=day))
+                report=STAGE, published="", game_date=day,
+                reason=row.get("label") or row["reason"]))
         if seen:
             ordered = sorted(seen.values(), key=lambda d: (SEVERITY.index(d.status), d.position, d.player))
             out[(school, day)] = TeamReport(school, SOURCE, day, STAGE, "", tuple(ordered))

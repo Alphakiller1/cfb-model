@@ -102,6 +102,7 @@ class Designation:
     report: str             # "Initial", "Update 1", "Game Day", ...
     published: str          # report publish date/time as the conference states it
     game_date: str
+    reason: str = ""        # why, when the source says (bowl absences do)
 
     def to_json(self) -> dict:
         return asdict(self)
@@ -312,7 +313,7 @@ class TeamReport:
             "game_date": self.game_date,
             "designations": [
                 {"player": d.player, "position": d.position, "jersey": d.jersey,
-                 "status": d.status}
+                 "status": d.status, **({"reason": d.reason} if d.reason else {})}
                 for d in self.designations
             ],
         }
