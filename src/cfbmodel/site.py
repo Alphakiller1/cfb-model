@@ -1075,6 +1075,26 @@ market and its authority is RESEARCH_ONLY; nothing here is a recommendation to w
 </html>"""
 
 
+def postseason_form(season_games: list[dict], slate: list[dict], cfbd, season: int, week: int) -> dict:
+    """Does the efficiency feed hold every bowl the upcoming teams have played?
+
+    A playoff team carries its earlier rounds into the next forecast. This is
+    what decides whether an aged snapshot is still complete for the games being
+    priced: a bowl finished by two teams that are done does not change them.
+    """
+    upcoming = {g.get(side) for g in slate if not g.get("completed") for side in ("homeTeam", "awayTeam")}
+    required = {(g.get(side), g.get(other)) for g in season_games
+                if g.get("week") == week and g.get("completed")
+                for side, other in (("homeTeam", "awayTeam"), ("awayTeam", "homeTeam"))
+                if g.get(side) in upcoming}
+    try:
+        held = {(r.get("team"), r.get("opponent")) for r in cfbd.game_advanced_stats(season, week=week)}
+    except cfbd.CFBDError:
+        return {"required": len(required), "missing": sorted(map(list, required)), "complete": False}
+    missing = sorted(list(pair) for pair in required - held)
+    return {"required": len(required), "missing": missing, "complete": not missing}
+
+
 def build(*, season: int, week: int, out: Path) -> Path:
     """Fetch, forecast, and write the dashboard."""
     from cfbmodel import cli  # local import: cli owns the data assembly
@@ -1194,6 +1214,21 @@ def build(*, season: int, week: int, out: Path) -> Path:
         team_reports = {}
         availability_status = [{"source": "all", "state": "error",
                                 "error": f"{type(exc).__name__}: {exc}"}]
+    if postseason:
+        # No conference files a report for a bowl. A filed one still wins.
+        from .sources import bowl_absences
+        sides = [(school, row.kickoff_utc) for row in rows
+                 for school in (row.forecast.home, row.forecast.away)]
+        try:
+            absences, absence_status = bowl_absences.reports(sides, teams.load(season))
+        except Exception as exc:
+            absences, absence_status = {}, {"source": bowl_absences.SOURCE, "state": "error",
+                                            "error": f"{type(exc).__name__}: {exc}"}
+        kickoffs = {school: kickoff for school, kickoff in sides if kickoff}
+        team_reports.update({key: report for key, report in absences.items()
+                             if availability.report_for(team_reports, key[0],
+                                                        kickoffs[key[0]].isoformat()) is None})
+        availability_status.append(absence_status)
     board_rows = [(row.forecast, row.kickoff_utc) for row in rows]
     player_payload = export.player_projections(season, week, board_rows, team_reports)
     team_status = player_payload[1].get("teams") or {}
@@ -1339,6 +1374,8 @@ def build(*, season: int, week: int, out: Path) -> Path:
 
     health = {
         "schedule_verification": schedule_receipt,
+        "postseason_form": (postseason_form(season_games, slate, cfbd, season, week)
+                            if postseason else None),
         "feature_cutoff": ({"season": season, "before_utc": generated_at.isoformat(),
                             "completed_postseason_games": True} if postseason else
                            {"season": season, "before_week": week}),
@@ -1364,7 +1401,7 @@ def build(*, season: int, week: int, out: Path) -> Path:
             "sources": availability_status,
             "team_reports": len(team_reports),
             "edges_withheld_for_qb": sum(
-                "availability report" in (row.forecast.edge_withheld_reason or "")
+                "starting QB" in (row.forecast.edge_withheld_reason or "")
                 for row in rows
             ),
         },

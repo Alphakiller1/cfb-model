@@ -1,0 +1,116 @@
+{
+  "note": "Bowl absences confirmed by the school or by the outlets linked. date is the game's date in US Eastern time; an entry applies to that game only.",
+  "checked": "2026-12-29",
+  "absences": [
+    {
+      "school": "Oklahoma State",
+      "date": "2026-12-29",
+      "player": "Drew Mestemaker",
+      "position": "QB",
+      "status": "out",
+      "reason": "NFL Draft opt-out, told ESPN 2026-12-12; Broderick Vehrs starts",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Clemson",
+      "date": "2026-12-29",
+      "player": "Tait Reynolds",
+      "position": "QB",
+      "status": "out",
+      "reason": "Knee surgery, out for the season",
+      "sources": [
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/"
+      ]
+    },
+    {
+      "school": "East Carolina",
+      "date": "2026-12-29",
+      "player": "Emory Williams",
+      "position": "QB",
+      "status": "out",
+      "reason": "Left the team 2026-12-23; Mitch Griffis starts",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Houston",
+      "date": "2026-12-29",
+      "player": "Conner Weigman",
+      "position": "QB",
+      "status": "out",
+      "reason": "Shoulder, ruled out 2026-12-27; Keisean Henderson starts",
+      "sources": [
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Oregon",
+      "date": "2026-12-29",
+      "player": "Dante Moore",
+      "position": "QB",
+      "status": "out",
+      "reason": "Concussion, not cleared as of 2026-12-15; Dylan Raiola starts",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Louisville",
+      "date": "2026-12-30",
+      "player": "Lincoln Kienholz",
+      "position": "QB",
+      "status": "out",
+      "reason": "Lower leg, confirmed by the school; Davin Wydner expected to start",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.sportsbettingdime.com/news/college-football/2026-bowl-opt-out-tracker-players-injuries/",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "UCLA",
+      "date": "2026-12-31",
+      "player": "Nico Iamaleava",
+      "position": "QB",
+      "status": "out",
+      "reason": "Season-ending injury in week 6",
+      "sources": [
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Missouri",
+      "date": "2026-12-31",
+      "player": "Austin Simmons",
+      "position": "QB",
+      "status": "out",
+      "reason": "NFL Draft opt-out, confirmed by Eli Drinkwitz 2026-12-08; Matt Zollers starts",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    },
+    {
+      "school": "Baylor",
+      "date": "2026-12-31",
+      "player": "DJ Lagway",
+      "position": "QB",
+      "status": "out",
+      "reason": "Transfer portal, will not play the bowl; Nate Bennett starts",
+      "sources": [
+        "https://www.toptierstate.net/articles/bowl-opt-out-tracker-2026",
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates"
+      ]
+    }
+  ]
+}

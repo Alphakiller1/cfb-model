@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cfbmodel = ["prop_parameters.json", "static/*.css"]
+cfbmodel = ["prop_parameters.json", "bowl_absences.json", "static/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

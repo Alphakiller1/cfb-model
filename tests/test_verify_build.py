@@ -99,3 +99,17 @@ def test_spent_allowance_does_not_bypass_cfbd_freshness(tmp_path):
     usable["odds"] = {"slate_games": 57, "slate_matched": 24,
                       "requested_book": "draftkings", "state": "fresh"}
     assert any("stale" in e for e in verify(_write(tmp_path, usable)))
+
+
+def _bowl_manifest(complete):
+    path = "/stats/game/advanced?year=2026&week=1&seasonType=postseason&excludeGarbageTime=true"
+    games = "/games?year=2026&seasonType=postseason&classification=fbs&week=1"
+    return _manifest(week=17, schedule_verification={"complete": True, "season": 2026, "week": 17,
+                                                     "matched": 44, "required": 44},
+                     postseason_form={"required": 4, "missing": [], "complete": complete},
+                     cfbd=[{"path": p, "state": "stale_snapshot", "stale": True} for p in (path, games)])
+
+
+def test_an_aged_bowl_snapshot_passes_only_when_it_holds_the_upcoming_teams(tmp_path):
+    assert verify(_write(tmp_path, _bowl_manifest(True))) == []
+    assert verify(_write(tmp_path, _bowl_manifest(False))) == ["1 CFBD endpoint(s) are stale"]
