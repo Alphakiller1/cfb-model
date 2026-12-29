@@ -211,7 +211,7 @@ def spread_pick(row, *, season: int, week: int, ranks: dict, team_status: dict) 
     f = row.forecast
     if f.model_margin is None or f.book_margin is None:
         return None
-    if f.edge_withheld_reason and "availability report" in f.edge_withheld_reason:
+    if f.edge_withheld_reason and "starting QB" in f.edge_withheld_reason:
         return None  # a starting QB is out: the model is rating the wrong team
     edge = f.model_margin - f.book_margin
     if not MIN_SPREAD_EDGE <= abs(edge) <= MAX_SPREAD_EDGE:

@@ -16,13 +16,13 @@ year=2027.
 
 What this is not: a roster. A player in the portal has left the program and
 does not play its bowl, but the reverse does not hold - a player who is simply
-sitting the game out to prepare for the NFL draft never enters the portal and
-appears in no free structured feed anywhere. This source covers departures, and
-callers must say so rather than present it as the whole absence list.
+sitting the game out to prepare for the NFL draft never enters the portal.
+`bowl_absences` reads those. This source covers departures only.
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -59,10 +59,21 @@ def departures(season: int) -> dict[str, tuple[Departure, ...]]:
     `season` is the season being played; CFBD files the window that opens
     during it under the following year.
     """
+    path = f"/player/portal?year={season + 1}"
     try:
-        rows = cfbd.get(f"/player/portal?year={season + 1}")
+        # Never the permanent cache: the window is open, and a copy kept on
+        # 2026-12-24 hid everyone who left after it.
+        rows = cfbd.get(path, cacheable=False)
     except Exception:
-        return {}
+        # Nobody un-enters the portal. An older copy misses the latest
+        # departures but every name on it is right.
+        held = cfbd._cache_path(path)
+        try:
+            rows = json.loads(held.read_text(encoding="utf-8"))
+            taken = datetime.fromtimestamp(held.stat().st_mtime, timezone.utc)
+        except (OSError, ValueError):
+            return {}
+        cfbd._record(path, "stale_snapshot", rows, fetched_at=cfbd._stamp(taken), stale=True)
     if not isinstance(rows, list):
         return {}
     out: dict[str, list[Departure]] = {}

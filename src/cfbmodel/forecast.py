@@ -399,8 +399,11 @@ def withhold_for_availability(forecast: Forecast, team_status: dict) -> Forecast
             reasons.append(f"{school} starting QB {info.get('starting_qb')} entered the "
                            f"transfer portal{' on ' + entered[:10] if entered else ''}")
         else:
+            # A bowl has no conference report; name the list that has him out.
+            bowl = (info.get("report") or {}).get("conference") == "Bowl absences"
             reasons.append(f"{school} starting QB {info.get('starting_qb')} listed "
-                           f"{status.replace('_', ' ')} on the availability report")
+                           f"{status.replace('_', ' ')} on the "
+                           f"{'bowl absence list' if bowl else 'availability report'}")
     if not reasons or forecast.edge_points is None:
         return forecast
     has_price = forecast.book_margin is not None or forecast.market_margin is not None

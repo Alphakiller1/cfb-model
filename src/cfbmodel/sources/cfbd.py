@@ -221,8 +221,17 @@ def _reuse_limit(path: str) -> int:
     Zero for anything that moves within a week: the schedule, scores, lines and
     current-week efficiency are always fetched live.
     """
+    # Bowl season runs a build every two hours, and three uncached bowl feeds
+    # per build spend the 1,000-call allowance before the semifinals. ESPN
+    # verifies every kickoff and final on every build, so these are re-read
+    # once they reach the age the board already calls stale.
+    if "seasonType=postseason" in path and not path.startswith("/lines"):
+        return 5 * 60 * 60
     if not path.startswith(_PRIOR_PREFIXES):
         return 0
+    # The window opens in December and moves daily until the last bowl.
+    if path == f"/player/portal?year={_current_season() + 1}":
+        return 24 * 60 * 60
     # Out of season these feeds are still filling in (the talent composite
     # publishes team by team in August), so only reuse for a day there.
     in_season = _utc_now().month in (9, 10, 11, 12, 1)
@@ -428,6 +437,8 @@ def games(season: int, *, season_type: str = "regular", week: int | None = None,
     shared FCS rating node.
     """
     model_week = week
+    if week is not None and classification == "fbs" and _week_never_played(season, week):
+        return []
     if week is not None and week >= POSTSEASON_WEEK:
         season_type, week = source_week(week)
     path = f"/games?year={season}&seasonType={season_type}"
@@ -517,6 +528,28 @@ def _week_is_settled(season: int, week: int) -> bool:
     return (_utc_now() - max(starts)).total_seconds() > SETTLE_DAYS * 24 * 60 * 60
 
 
+def _week_never_played(season: int, week: int) -> bool:
+    """True when the season's schedule is over and holds no game in `week`.
+
+    The bowls are model week 17, but the 2026 regular season ended in week 15.
+    CFBD answers week 16 with an empty list, which is never cached, so every
+    build asked again - and once the allowance was spent, two requests for
+    games that do not exist refused every deploy from 2026-12-27.
+    """
+    season_type, provider_week = source_week(week)
+    if season_type != "regular" or _season_is_closed(season):
+        return False
+    try:
+        rows = get(f"/games?year={season}&seasonType=regular&classification=fbs", cacheable=False)
+    except CFBDError:
+        return False
+    starts = [_parse_stamp(str(g.get("startDate") or g.get("start_date") or "")) for g in rows]
+    starts = [s for s in starts if s is not None]
+    return bool(starts) and not any(g.get("week") == provider_week for g in rows) \
+        and max(g.get("week") or 0 for g in rows) < provider_week \
+        and (_utc_now() - max(starts)).total_seconds() > SETTLE_DAYS * 24 * 60 * 60
+
+
 def _current_season() -> int:
     now = time.gmtime()
     # A CFB season is labelled by the calendar year it starts in; it runs into January.
@@ -551,6 +584,8 @@ def game_advanced_stats(season: int, *, week: int, exclude_garbage_time: bool = 
     Note this endpoint exposes a *different* stat set from the season one:
     `pointsPerOpportunity` and `havoc` are season-only and absent here.
     """
+    if _week_never_played(season, week):
+        return []
     season_type, provider_week = source_week(week)
     path = f"/stats/game/advanced?year={season}&week={provider_week}"
     if season_type == "postseason":

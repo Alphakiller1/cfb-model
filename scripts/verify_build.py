@@ -69,12 +69,26 @@ def verify(path: Path) -> list[str]:
             # The current scoreboard verifies every FBS matchup's kickoff and
             # final score; pre-week rating inputs remain independently checked.
             if path.startswith("/games?") and verified_schedule:
-                return "&week=" not in path or path.endswith("&week=" + str(payload.get("week")))
+                # CFBD files every bowl under postseason week 1; the board
+                # calls that slate week 17 and ESPN has verified all of it.
+                return ("&week=" not in path or "seasonType=postseason" in path
+                        or path.endswith("&week=" + str(payload.get("week"))))
+            # An aged bowl-efficiency snapshot is still whole when it holds
+            # every bowl the teams on this board have already played.
+            if path.startswith("/stats/game/advanced?") and "seasonType=postseason" in path:
+                return verified_schedule and (payload.get("postseason_form") or {}).get("complete") is True
+            # An aged portal copy only misses the newest departures, and the
+            # bowl absence tracker read on this build names those.
+            if path == f"/player/portal?year={int(payload.get('season') or 0) + 1}":
+                sources = (payload.get("availability") or {}).get("sources") or []
+                return any(s.get("source") == "Bowl absences" and s.get("state") in {"fresh", "cached"}
+                           for s in sources)
             # Consensus is optional; forecasts use the configured live book.
             return path.startswith("/lines?") and verified_schedule and odds.get("state") in {"fresh", "cached"} and (matched > 0 or slate == 0)
         stale = [row["path"] for row in payload.get("cfbd", []) if row.get("stale") and not resolved(row["path"])]
         failed = [row["path"] for row in payload.get("cfbd", [])
-                  if row.get("state") == "error" and not resolved(row["path"])]
+                  if row.get("state") == "error"
+                  and (row["path"].startswith("/stats/") or not resolved(row["path"]))]
         # A spent allowance is still an outage. Publishing a board with
         # last-good inputs can make old ratings, schedules, availability, and
         # matchup stats look current. Accuracy takes precedence over keeping a
