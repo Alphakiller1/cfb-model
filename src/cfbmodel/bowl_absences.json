@@ -84,6 +84,19 @@
       "label": "Lower Leg"
     },
     {
+      "school": "Louisville",
+      "date": "2026-12-30",
+      "player": "Isaac Brown",
+      "position": "RB",
+      "status": "out",
+      "label": "Injury (Surgery)",
+      "reason": "Surgery after an injury on the opening kickoff of the regular-season finale",
+      "sources": [
+        "https://www.actionnetwork.com/ncaaf/2026-college-football-bowl-news-tracker-opt-outs-transfer-portal-injuries-coaching-changes-updates",
+        "https://www.profootballnetwork.com/cfb-hq/bowls/team-opt-outs"
+      ]
+    },
+    {
       "school": "UCLA",
       "date": "2026-12-31",
       "player": "Nico Iamaleava",
